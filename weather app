@@ -1,0 +1,99 @@
+WEATHER API APP
+
+import sys
+import requests
+from PyQt5.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QLineEdit,
+    QPushButton, QLabel, QVBoxLayout, QMessageBox
+)
+
+API_KEY = "8cf61f2421a7916a07b1487d3b33cca1" 
+BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
+
+class WeatherApp(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Weather App 🌦️")
+        self.setGeometry(500, 200, 400, 260)
+        self.initUI()
+
+    def initUI(self):
+        central_widget = QWidget()
+        self.setCentralWidget(central_widget)
+
+        self.city_input = QLineEdit()
+        self.city_input.setPlaceholderText("🏙️ Enter city name")
+
+        self.search_btn = QPushButton("Get Weather 🔍")
+        self.search_btn.clicked.connect(self.get_weather)
+
+        self.result_label = QLabel("")
+        self.result_label.setWordWrap(True)
+        self.result_label.setStyleSheet("font-size:16px; font-weight:bold;")
+
+        layout = QVBoxLayout()
+        layout.addWidget(self.city_input)
+        layout.addWidget(self.search_btn)
+        layout.addWidget(self.result_label)
+
+        central_widget.setLayout(layout)
+
+    def get_weather(self):
+        city = self.city_input.text().strip()
+        if not city:
+            QMessageBox.warning(self, "⚠️ Warning", "Please enter a city name!")
+            return
+
+        params = {
+            "q": city,
+            "appid": API_KEY,
+            "units": "metric"
+        }
+
+        try:
+            response = requests.get(BASE_URL, params=params)
+            response.raise_for_status()
+            data = response.json()
+
+            main_weather = data["weather"][0]["main"]
+            desc = data["weather"][0]["description"].capitalize()
+            temp = data["main"]["temp"]
+            humidity = data["main"]["humidity"]
+
+            emoji_map = {
+                "Clear": "☀️",
+                "Clouds": "☁️",
+                "Rain": "🌧️",
+                "Drizzle": "🌦️",
+                "Thunderstorm": "⛈️",
+                "Snow": "❄️",
+                "Mist": "🌫️",
+                "Fog": "🌫️",
+                "Haze": "😶‍🌫️"
+            }
+
+            emoji = emoji_map.get(main_weather, "🌍")
+
+            result_text = (
+                f"{emoji} Weather in {city}\n\n"
+                f"🌡️ Temperature : {temp}°C\n"
+                f"💧 Humidity    : {humidity}%\n"
+                f"✨ Condition    : {desc}"
+            )
+
+            self.result_label.setText(result_text)
+
+        except requests.exceptions.HTTPError:
+            QMessageBox.critical(self, "Error ❌", "City not found!")
+        except Exception as e:
+            QMessageBox.critical(self, "Error ⚠️", f"Something went wrong:\n{e}")
+
+def main():
+    app = QApplication(sys.argv)
+    window = WeatherApp()
+    window.show()
+    sys.exit(app.exec_())
+
+if __name__ == "__main__":
+    main()
+
